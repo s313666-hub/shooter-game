@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBER STRIKE: 10 MINS BREAKOUT</title>
+    <style>
+        :root {
+            --bg-color: #030712;
+            --panel-color: #0f172a;
+            --accent-color: #00f2fe;
+            --secondary-color: #ff007f;
+            --player-color: #38bdf8;
+            --enemy-color: #ef4444;
+            --bullet-color: #facc15;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 50% 0%, rgba(0, 242, 254, 0.15) 0px, transparent 50%),
+                radial-gradient(at 0% 100%, rgba(255, 0, 127, 0.1) 0px, transparent 50%);
+            color: #fff;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 900;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            background: linear-gradient(45deg, var(--accent-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 15px 0 5px 0;
+            filter: drop-shadow(0 0 15px rgba(0, 242, 254, 0.4));
+        }
+
+        .game-subtitle {
+            font-size: 0.9rem;
+            letter-spacing: 6px;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 25px;
+            background: rgba(15, 23, 42, 0.8);
+            padding: 25px;
+            border-radius: 20px;
+            border: 1px solid rgba(0, 242, 254, 0.2);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(0, 242, 254, 0.05);
+            backdrop-filter: blur(10px);
+        }
+
+        .main-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* 頂部科技感狀態欄 */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 640px;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+            background: linear-gradient(90deg, rgba(255,0,127,0.1), rgba(0,242,254,0.1));
+            border: 1px solid rgba(255,255,255,0.05);
+            padding: 12px 20px;
+            border-radius: 12px;
+            box-sizing: border-box;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-label {
+            color: #64748b;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+
+        .status-value {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1.1rem;
+            text-shadow: 0 0 5px rgba(255,255,255,0.5);
+        }
+
+        .hp-bar-container {
+            width: 140px;
+            background: #1e293b;
+            height: 12px;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .hp-bar {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #00f2fe, #4facfe);
+            box-shadow: 0 0 10px rgba(0, 242, 254, 0.5);
+            transition: width 0.2s ease;
+        }
+
+        #timer.warning {
+            color: var(--secondary-color);
+            text-shadow: 0 0 10px var(--secondary-color);
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0.4; }
+        }
+
+        canvas {
+            background: #020617;
+            border: 2px solid rgba(0, 242, 254, 0.3);
+            border-radius: 12px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.9);
+            cursor: crosshair;
+        }
+
+        /* 側邊欄樣式 */
+        .side-panel {
+            width: 240px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .panel-box {
+            background: rgba(30, 41, 59, 0.5);
+            padding: 20px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            margin-bottom: 15px;
+        }
+
+        .panel-box h3 {
+            margin-top: 0;
+            font-size: 1rem;
+            letter-spacing: 2px;
+            color: var(--accent-color);
+            border-bottom: 1px solid rgba(0, 242, 254, 0.2);
+            padding-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .leaderboard ol {
+            padding-left: 20px;
+            margin: 10px 0 0 0;
+        }
+
+        .leaderboard li {
+            margin-bottom: 10px;
+            font-family: monospace;
+            font-size: 0.95rem;
+            color: #cbd5e1;
+        }
+
+        .instructions p {
+            margin: 6px 0;
+            font-size: 0.85rem;
+            color: #94a3b8;
+            line-height: 1.5;
+        }
+
+        .highlight {
+            color: var(--secondary-color);
+            font-weight: bold;
+        }
+
+        /* 霓虹按钮 */
+        button {
+            background: linear-gradient(135deg, var(--secondary-color), #bc00dd);
+            border: none;
+            color: white;
+            padding: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            box-shadow: 0 0 15px rgba(255, 0, 127, 0.4);
+            text-transform: uppercase;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 25px rgba(255, 0, 127, 0.7);
+            background: linear-gradient(135deg, #ff1a8c, #d100f5);
+        }
+
+        button:disabled {
+            background: #334155;
+            color: #64748b;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        /* 排行榜彈窗 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(2, 6, 23, 0.9);
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: var(--panel-color);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            border: 2px solid var(--accent-color);
+            max-width: 400px;
+            width: 80%;
+            box-shadow: 0 0 40px rgba(0, 242, 254, 0.3);
+        }
+
+        .modal-content h2 {
+            margin-top: 0;
+            color: var(--accent-color);
+            letter-spacing: 2px;
+        }
+
+        .modal-content input {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(0, 242, 254, 0.5);
+            padding: 12px;
+            color: white;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            width: 80%;
+            margin: 20px 0;
+            text-align: center;
+            outline: none;
+            letter-spacing: 1px;
+        }
+        
+        .modal-content input:focus {
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 10px rgba(255, 0, 127, 0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Cyber Strike</h1>
+    <div class="game-subtitle">10 Mins Breakout</div>
+
+    <div class="game-container">
+        <div class="main-panel">
+            <div class="status-bar">
+                <div class="status-item"><span class="status-label">STAGE</span><span id="level" class="status-value">1</span></div>
+                <div class="status-item"><span class="status-label">HP</span><div class="hp-bar-container"><div id="hp-bar" class="hp-bar"></div></div></div>
+                <div class="status-item"><span class="status-label">KILLS</span><span id="kills-progress" class="status-value">0/5</span></div>
+                <div class="status-item"><span class="status-label">SCORE</span><span id="score" class="status-value">0</span></div>
+                <div class="status-item"><span class="status-label">TIME</span><span id="timer" class="status-value">10:00</span></div>
+            </div>
+            <canvas id="gameCanvas" width="640" height="480"></canvas>
+        </div>
+
+        <div class="side-panel">
+            <div class="panel-box leaderboard">
+                <h3>🏆 TOP 5 AGENTS</h3>
+                <ol id="leaderboard-list">
+                    <li>暫無資料</li>
+                </ol>
+            </div>
+            <div class="panel-box instructions">
+                <h3>🎮 SYSTEM GUIDE</h3>
+                <p>• <span class="highlight">W A S D</span> : 戰術移動</p>
+                <p>• <span class="highlight">MOUSE</span> : 轉向瞄準</p>
+                <p>• <span class="highlight">L-CLICK</span> : 開火射擊</p>
+                <p>• ⏳ 任務限制時間 <span class="highlight">10 分鐘</span>。</p>
+            </div>
+            <button id="start-btn" onclick="startGame()">ENGAGE</button>
+        </div>
+    </div>
+
+    <div id="nameModal" class="modal">
+        <div class="modal-content">
+            <h2>榮登核心排行榜！</h2>
+            <p id="modal-score-text" style="color: #94a3b8;">最終得分：0</p>
+            <input type="text" id="playerName" placeholder="輸入特工代號" maxlength="10">
+            <button onclick="submitScore()">上傳紀錄</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        let isPlaying = false;
+        let score = 0;
+        let currentLevel = 1;
+        let killsInLevel = 0;
+        let timeLeft = 600; 
+        let timerInterval = null;
+        let animationFrameId = null;
+
+        // 主視覺動態開頭用的計時器變數
+        let welcomeFrame = 0;
+
+        const player = {
+            x: 320, y: 240,
+            radius: 14,
+            speed: 4.5,
+            maxHp: 100, hp: 100,
+            angle: 0
+        };
+
+        let bullets = [];
+        let enemyBullets = [];
+        let enemies = [];
+        let particles = []; // 打擊噴發粒子陣列
+        let keys = {};
+        let mouse = { x: 320, y: 240 };
+
+        const levelSettings = {
+            1: { targetKills: 5,  enemySpeed: 1.3, fireRate: 110, bulletSpeed: 3.5 },
+            2: { targetKills: 8,  enemySpeed: 1.7, fireRate: 90,  bulletSpeed: 4.5 },
+            3: { targetKills: 12, enemySpeed: 2.1, fireRate: 75,  bulletSpeed: 5.5 },
+            4: { targetKills: 16, enemySpeed: 2.4, fireRate: 65,  bulletSpeed: 6.5 },
+            5: { targetKills: 22, enemySpeed: 2.8, fireRate: 50,  bulletSpeed: 7.5 }
+        };
+
+        window.addEventListener("keydown", e => keys[e.key.toLowerCase()] = true);
+        window.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+        
+        canvas.addEventListener("mousemove", e => {
+            const rect = canvas.getBoundingClientRect();
+            mouse.x = e.clientX - rect.left;
+            mouse.y = e.clientY - rect.top;
+        });
+
+        canvas.addEventListener("mousedown", e => {
+            if (!isPlaying || e.button !== 0) return;
+            fireBullet();
+        });
+
+        // 初始狀態顯示主視覺封面
+        updateLeaderboardDisplay();
+        showWelcomeScreen();
+
+        // 繪製初始主視覺封面
+        function showWelcomeScreen() {
+            if (isPlaying) return;
+            welcomeFrame++;
+            
+            ctx.fillStyle = "#020617";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 繪製科技感矩陣線條
+            ctx.strokeStyle = "rgba(0, 242, 254, 0.03)";
+            for(let i=0; i<canvas.width; i+=30) {
+                ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height); ctx.stroke();
+            }
+
+            // 核心雷達掃描主視覺特效
+            ctx.strokeStyle = "rgba(0, 242, 254, 0.1)";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(canvas.width/2, canvas.height/2, (welcomeFrame % 200) * 1.5, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // 標題字樣
+            ctx.fillStyle = "#00f2fe";
+            ctx.font = "900 2.2rem 'Segoe UI', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("CYBER STRIKE", canvas.width / 2, canvas.height / 2 - 20);
+
+            // 閃爍的提示開戰字樣
+            if (Math.floor(welcomeFrame / 30) % 2 === 0) {
+                ctx.fillStyle = "#ff007f";
+                ctx.font = "bold 1.1rem 'Segoe UI', sans-serif";
+                ctx.fillText("— PRESS 'ENGAGE' TO BEGIN —", canvas.width / 2, canvas.height / 2 + 30);
+            }
+
+            // 底部裝飾文本
+            ctx.fillStyle = "rgba(100, 116, 139, 0.4)";
+            ctx.font = "10px monospace";
+            ctx.fillText("SYSTEM STATUS: SECURE // RECON ONLINE", canvas.width / 2, canvas.height - 30);
+
+            animationFrameId = requestAnimationFrame(showWelcomeScreen);
+        }
+
+        function startGame() {
+            cancelAnimationFrame(animationFrameId); // 停止主視覺畫面
+            
+            isPlaying = true;
+            document.getElementById("start-btn").disabled = true;
+
+            score = 0;
+            currentLevel = 1;
+            player.hp = player.maxHp;
+            
+            resetLevelState();
+
+            // 10 分鐘倒數
+            timeLeft = 600; 
+            updateTimerDisplay();
+            document.getElementById("timer").classList.remove("warning");
+            
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+
+                if (timeLeft <= 30) {
+                    document.getElementById("timer").classList.add("warning");
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timeOutEndGame();
+                }
+            }, 1000);
+
+            bullets = [];
+            enemyBullets = [];
+            enemies = [];
+            particles = [];
+            player.x = canvas.width / 2;
+            player.y = canvas.height / 2;
+
+            for(let i=0; i<3; i++) spawnEnemy();
+
+            gameLoop();
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById("timer").textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function resetLevelState() {
+            killsInLevel = 0;
+            updateStatusBar();
+        }
+
+        function updateStatusBar() {
+            document.getElementById("level").textContent = currentLevel;
+            document.getElementById("score").textContent = score;
+            document.getElementById("kills-progress").textContent = `${killsInLevel}/${levelSettings[currentLevel].targetKills}`;
+            
+            const hpPercent = Math.max(0, (player.hp / player.maxHp) * 100);
+            const hpBar = document.getElementById("hp-bar");
+            hpBar.style.width = hpPercent + "%";
+            
+            if (hpPercent > 50) hpBar.style.background = "linear-gradient(90deg, #00f2fe, #4facfe)";
+            else if (hpPercent > 25) hpBar.style.background = "linear-gradient(90deg, #eab308, #ca8a04)";
+            else hpBar.style.background = "linear-gradient(90deg, #ff007f, #ef4444)";
+        }
+
+        function fireBullet() {
+            const angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+            bullets.push({
+                x: player.x + Math.cos(angle) * player.radius,
+                y: player.y + Math.sin(angle) * player.radius,
+                vx: Math.cos(angle) * 9,
+                vy: Math.sin(angle) * 9,
+                radius: 4
+            });
+        }
+
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 8; i++) {
+                particles.push({
+                    x: x, y: y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6,
+                    radius: Math.random() * 3 + 1,
+                    alpha: 1,
+                    decay: Math.random() * 0.03 + 0.02,
+                    color: color
+                });
+            }
+        }
+
+        function spawnEnemy() {
+            let x, y;
+            if (Math.random() < 0.5) {
+                x = Math.random() < 0.5 ? -20 : canvas.width + 20;
+                y = Math.random() * canvas.height;
+            } else {
+                x = Math.random() * canvas.width;
+                y = Math.random() < 0.5 ? -20 : canvas.height + 20;
+            }
+            enemies.push({
+                x: x, y: y,
+                radius: 12,
+                shootCooldown: Math.floor(Math.random() * levelSettings[currentLevel].fireRate)
+            });
+        }
+
+        function gameLoop() {
+            if (!isPlaying) return;
+            updateLogic();
+            drawGame();
+            animationFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        function updateLogic() {
+            // 移動
+            if (keys['w'] && player.y > player.radius) player.y -= player.speed;
+            if (keys['s'] && player.y < canvas.height - player.radius) player.y += player.speed;
+            if (keys['a'] && player.x > player.radius) player.x -= player.speed;
+            if (keys['d'] && player.x < canvas.width - player.radius) player.x += player.speed;
+
+            player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+
+            // 粒子特效更新
+            particles.forEach((p, index) => {
+                p.x += p.vx; p.y += p.vy;
+                p.alpha -= p.decay;
+                if (p.alpha <= 0) particles.splice(index, 1);
+            });
+
+            // 玩家子彈
+            bullets.forEach((b, index) => {
+                b.x += b.vx; b.y += b.vy;
+                if (b.x < 0 || b.x > canvas.width || b.y < 0 || b.y > canvas.height) {
+                    bullets.splice(index, 1);
+                }
+            });
+
+            // 敵人子彈
+            enemyBullets.forEach((eb, index) => {
+                eb.x += eb.vx; eb.y += eb.vy;
+                
+                const dist = Math.hypot(eb.x - player.x, eb.y - player.y);
+                if (dist < eb.radius + player.radius) {
+                    player.hp -= 15;
+                    createParticles(player.x, player.y, '#00f2fe'); // 受傷藍色粒子
+                    enemyBullets.splice(index, 1);
+                    updateStatusBar();
+                    if (player.hp <= 0) endGame();
+                    return;
+                }
+
+                if (eb.x < 0 || eb.x > canvas.width || eb.y < 0 || eb.y > canvas.height) {
+                    enemyBullets.splice(index, 1);
+                }
+            });
+
+            const settings = levelSettings[currentLevel];
+            if (enemies.length < Math.min(3 + currentLevel, 7)) spawnEnemy();
+
+            enemies.forEach((enemy, eIdx) => {
+                const angleToPlayer = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+                enemy.x += Math.cos(angleToPlayer) * settings.enemySpeed;
+                enemy.y += Math.sin(angleToPlayer) * settings.enemySpeed;
+
+                const distToPlayer = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+                if (distToPlayer < player.radius + enemy.radius) {
+                    player.hp -= 0.6;
+                    updateStatusBar();
+                    if (player.hp <= 0) endGame();
+                }
+
+                enemy.shootCooldown--;
+                if (enemy.shootCooldown <= 0) {
+                    enemyBullets.push({
+                        x: enemy.x, y: enemy.y,
+                        vx: Math.cos(angleToPlayer) * settings.bulletSpeed,
+                        vy: Math.sin(angleToPlayer) * settings.bulletSpeed,
+                        radius: 3.5
+                    });
+                    enemy.shootCooldown = settings.fireRate + Math.random() * 20;
+                }
+
+                bullets.forEach((bullet, bIdx) => {
+                    const dist = Math.hypot(bullet.x - enemy.x, bullet.y - enemy.y);
+                    if (dist < bullet.radius + enemy.radius) {
+                        createParticles(enemy.x, enemy.y, '#ff007f'); // 擊殺粉紅粒子
+                        enemies.splice(eIdx, 1);
+                        bullets.splice(bIdx, 1);
+                        
+                        score += 25 * currentLevel;
+                        killsInLevel++;
+                        updateStatusBar();
+
+                        if (killsInLevel >= settings.targetKills) {
+                            nextLevel();
+                        }
+                    }
+                });
+            });
+        }
+
+        function nextLevel() {
+            if (currentLevel < 5) {
+                currentLevel++;
+                alert(`⚠️ 區域突破！即將進入第 ${currentLevel} 階段 ⚠️`);
+                bullets = []; enemyBullets = []; enemies = [];
+                player.hp = Math.min(player.maxHp, player.hp + 40);
+                resetLevelState();
+            } else {
+                isPlaying = false;
+                clearInterval(timerInterval);
+                cancelAnimationFrame(animationFrameId);
+                alert(`🏆 任務全破！你成功完成五重突圍！最終得分: ${score}`);
+                checkLeaderboardEligibility();
+            }
+        }
+
+        function endGame() {
+            isPlaying = false;
+            clearInterval(timerInterval);
+            cancelAnimationFrame(animationFrameId);
+            alert(`💥 戰警陣亡！最終得分：${score}`);
+            checkLeaderboardEligibility();
+            document.getElementById("start-btn").disabled = false;
+            showWelcomeScreen();
+        }
+
+        function timeOutEndGame() {
+            isPlaying = false;
+            cancelAnimationFrame(animationFrameId);
+            alert(`⏰ 逾時！十萬火急任務失敗。最終得分：${score}`);
+            checkLeaderboardEligibility();
+            document.getElementById("start-btn").disabled = false;
+            showWelcomeScreen();
+        }
+
+        function drawGame() {
+            ctx.fillStyle = "#020617";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 網格背景
+            ctx.strokeStyle = "rgba(0, 242, 254, 0.015)";
+            ctx.lineWidth = 1;
+            for(let i=0; i<canvas.width; i+=40) {
+                ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height); ctx.stroke();
+            }
+            for(let j=0; j<canvas.height; j+=40) {
+                ctx.beginPath(); ctx.moveTo(0, j); ctx.lineTo(canvas.width, j); ctx.stroke();
+            }
+
+            // 粒子繪製
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 繪製玩家 (炫藍光效果)
+            ctx.save();
+            ctx.translate(player.x, player.y);
+            ctx.rotate(player.angle);
+            
+            ctx.fillStyle = "#ffffff"; // 槍口
+            ctx.fillRect(0, -3, 24, 6);
+            
+            ctx.fillStyle = "#38bdf8"; // 身體
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = "#38bdf8";
+            ctx.beginPath();
+            ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            ctx.shadowBlur = 0;
+
+            // 玩家子彈 (金黃螢光)
+            ctx.fillStyle = "#facc15";
+            bullets.forEach(b => {
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 敵方子彈 (橙橘霓虹)
+            ctx.fillStyle = "#fb923c";
+            enemyBullets.forEach(eb => {
+                ctx.beginPath();
+                ctx.arc(eb.x, eb.y, eb.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 繪製敵人 (紅色核心矩形)
+            enemies.forEach(enemy => {
+                ctx.save();
+                ctx.translate(enemy.x, enemy.y);
+                const angleToPlayer = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+                ctx.rotate(angleToPlayer);
+
+                ctx.fillStyle = "#ef4444";
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = "#ef4444";
+                ctx.fillRect(-enemy.radius, -enemy.radius, enemy.radius*2, enemy.radius*2);
+                
+                ctx.fillStyle = "#7f1d1d"; // 敵人前哨
+                ctx.fillRect(enemy.radius, -3, 5, 6);
+                
+                ctx.restore();
+                ctx.shadowBlur = 0;
+            });
+        }
+
+        // --- 排行榜儲存 ---
+        function getScores() {
+            const scores = localStorage.getItem("cyber_strike_leaderboard");
+            return scores ? JSON.parse(scores) : [];
+        }
+
+        function checkLeaderboardEligibility() {
+            const scores = getScores();
+            if (scores.length < 5 || score > scores[scores.length - 1].score) {
+                document.getElementById("modal-score-text").textContent = `特工戰績得分：${score}`;
+                document.getElementById("nameModal").style.display = "flex";
+            } else {
+                document.getElementById("start-btn").disabled = false;
+            }
+        }
+
+        function submitScore() {
+            const nameInput = document.getElementById("playerName");
+            const name = nameInput.value.trim() || "AGENT_X";
+            
+            let scores = getScores();
+            scores.push({ name: name, score: score });
+            
+            scores.sort((a, b) => b.score - a.score);
+            scores = scores.slice(0, 5);
+            localStorage.setItem("cyber_strike_leaderboard", JSON.stringify(scores));
+            
+            nameInput.value = "";
+            document.getElementById("nameModal").style.display = "none";
+            document.getElementById("start-btn").disabled = false;
+            updateLeaderboardDisplay();
+        }
+
+        function updateLeaderboardDisplay() {
+            const scores = getScores();
+            const listEl = document.getElementById("leaderboard-list");
+            
+            if (scores.length === 0) {
+                listEl.innerHTML = "<li>無數據 // 待擴充</li>";
+                return;
+            }
+
+            listEl.innerHTML = scores.map(item => 
+                `<li>${item.name.padEnd(8, ' ')} -> ${item.score} PTS</li>`
+            ).join("");
+        }
+    </script>
+</body>
+</html>
